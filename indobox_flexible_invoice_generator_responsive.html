@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INDOBOX Document Generator</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --dark: #111827;
+      --accent: #facc15;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .panel {
+      background: var(--card);
+      border-right: 1px solid var(--line);
+      padding: 22px;
+      overflow-y: auto;
+      max-height: 100vh;
+    }
+
+    .preview-wrap {
+      padding: 30px;
+      overflow: auto;
+      min-width: 0;
+    }
+
+    h1, h2, h3 { margin: 0 0 12px; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 16px; margin-top: 22px; }
+    label { font-size: 12px; font-weight: 700; color: var(--muted); display: block; margin: 12px 0 6px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 14px;
+      background: white;
+    }
+
+    textarea { resize: vertical; min-height: 70px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .btn-primary { background: var(--dark); color: white; }
+    .btn-accent { background: var(--accent); color: var(--dark); }
+    .btn-light { background: #e5e7eb; color: var(--dark); }
+    .btn-danger { background: var(--danger); color: white; }
+    .actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+    .item-row {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 10px;
+      background: #fafafa;
+    }
+
+    .document {
+      width: min(794px, 100%);
+      min-height: 1123px;
+      margin: auto;
+      background: white;
+      padding: clamp(18px, 4vw, 46px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      overflow-wrap: anywhere;
+    }
+
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--dark);
+      padding-bottom: 20px;
+      gap: 30px;
+    }
+
+    .brand {
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .brand span { background: var(--accent); padding: 3px 8px; }
+    .doc-title { font-size: 28px; font-weight: 900; text-align: right; }
+    .small { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .meta { text-align: right; margin-top: 8px; }
+
+    .section { margin-top: 26px; }
+    .section-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--dark);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 7px;
+      margin-bottom: 10px;
+    }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+    .info-box { line-height: 1.6; font-size: 14px; white-space: pre-line; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th {
+      background: var(--dark);
+      color: white;
+      padding: 10px;
+      text-align: left;
+    }
+    td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .right { text-align: right; }
+
+    .totals { width: 330px; margin-left: auto; margin-top: 18px; font-size: 14px; }
+    .total-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .grand { font-size: 18px; font-weight: 900; color: var(--dark); }
+
+    .notes { white-space: pre-line; font-size: 13px; line-height: 1.6; }
+    .signature { display: flex; justify-content: flex-end; margin-top: 60px; }
+    .sig-box { text-align: center; width: 220px; }
+    .sig-line { border-top: 1px solid var(--dark); margin-top: 70px; padding-top: 8px; }
+
+    @media print {
+      body { background: white; }
+      .panel { display: none; }
+      .app { display: block; }
+      .preview-wrap { padding: 0; }
+      .document { box-shadow: none; width: 100%; min-height: auto; }
+      @page { size: A4; margin: 0; }
+    }
+
+    @media (max-width: 1000px) {
+      .app { grid-template-columns: 1fr; }
+      .panel { max-height: none; border-right: none; border-bottom: 1px solid var(--line); }
+      .preview-wrap { padding: 18px; }
+    }
+
+    @media (max-width: 640px) {
+      .panel { padding: 16px; }
+      h1 { font-size: 20px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; }
+      .actions button, .item-row button { width: 100%; }
+      .preview-wrap { padding: 10px; }
+      .document { min-height: auto; padding: 18px; }
+      .doc-header { flex-direction: column; gap: 14px; }
+      .doc-title, .meta { text-align: left; }
+      .brand { font-size: 24px; }
+      .doc-title { font-size: 24px; }
+      .info-grid { grid-template-columns: 1fr; gap: 18px; }
+      table, thead, tbody, tr, th, td { display: block; width: 100%; }
+      thead { display: none; }
+      tr { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; padding: 8px; }
+      td { border-bottom: none; padding: 7px 4px; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+      td::before { content: attr(data-label); font-weight: 700; color: var(--muted); text-align: left; }
+      td:first-child { text-align: right; }
+      .totals { width: 100%; }
+      .signature { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="panel">
+      <h1>INDOBOX Generator</h1>
+      <p class="small">Bisa untuk gajian, event, pembelian, sewa, atau dokumen custom.</p>
+
+      <label>Tipe Dokumen</label>
+      <select id="docType" onchange="applyTemplate()">
+        <option value="invoice">Invoice Umum</option>
+        <option value="payroll">Payroll / Gajian</option>
+        <option value="event">Event / Private Screening</option>
+        <option value="purchase">Pembelian Barang</option>
+        <option value="rental">Sewa</option>
+        <option value="custom">Custom</option>
+      </select>
+
+      <div class="grid-2">
+        <div>
+          <label>Judul Dokumen</label>
+          <input id="docTitle" value="INVOICE" oninput="render()" />
+        </div>
+        <div>
+          <label>Nomor Dokumen</label>
+          <input id="docNumber" value="INV-2026-001" oninput="render()" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Tanggal</label>
+          <input id="docDate" type="date" oninput="render()" />
+        </div>
+        <div>
+          <label>Jatuh Tempo / Periode</label>
+          <input id="dueDate" value="" oninput="render()" />
+        </div>
+      </div>
+
+      <h2>Data Perusahaan</h2>
+      <label>Nama Perusahaan</label>
+      <input id="companyName" value="INDOBOX" oninput="render()" />
+      <label>Detail Perusahaan</label>
+      <textarea id="companyDetail" oninput="render()">Cinema & Event Service
+Indonesia
+Email: admin@indobox.id</textarea>
+
+      <h2>Data Penerima / Customer / Karyawan</h2>
+      <label>Nama</label>
+      <input id="clientName" value="Nama Penerima" oninput="render()" />
+      <label>Detail</label>
+      <textarea id="clientDetail" oninput="render()">Alamat / Divisi / Kontak</textarea>
+
+      <h2>Item</h2>
+      <div id="items"></div>
+      <div class="actions">
+        <button class="btn-light" onclick="addItem()">+ Tambah Item</button>
+      </div>
+
+      <h2>Perhitungan</h2>
+      <div class="grid-3">
+        <div>
+          <label>Diskon</label>
+          <input id="discount" type="number" value="0" oninput="render()" />
+        </div>
+        <div>
+          <label>Pajak %</label>
+          <input id="taxRate" type="number" value="0" oninput="render()" />
+        </div>
+        <div>
+          <label>DP / Dibayar</label>
+          <input id="paid" type="number" value="0" oninput="render()" />
+        </div>
+      </div>
+
+      <h2>Pembayaran / Catatan</h2>
+      <label>Metode Pembayaran</label>
+      <textarea id="paymentInfo" oninput="render()">Bank: BCA
+No. Rekening: 1234567890
+Atas Nama: INDOBOX</textarea>
+      <label>Catatan</label>
+      <textarea id="notes" oninput="render()">Terima kasih telah menggunakan layanan INDOBOX.</textarea>
+      <label>Nama Penanggung Jawab</label>
+      <input id="signatureName" value="INDOBOX Finance" oninput="render()" />
+
+      <div class="actions">
+        <button class="btn-primary" onclick="window.print()">Print / Save PDF</button>
+        <button class="btn-accent" onclick="resetDefault()">Reset</button>
+      </div>
+    </aside>
+
+    <main class="preview-wrap">
+      <section class="document" id="document">
+        <div class="doc-header">
+          <div>
+            <div class="brand"><span id="pCompanyName">INDOBOX</span></div>
+            <div class="small" id="pCompanyDetail"></div>
+          </div>
+          <div>
+            <div class="doc-title" id="pDocTitle">INVOICE</div>
+            <div class="small meta">
+              No: <span id="pDocNumber"></span><br />
+              Tanggal: <span id="pDocDate"></span><br />
+              Jatuh Tempo / Periode: <span id="pDueDate"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section info-grid">
+          <div>
+            <div class="section-title" id="recipientLabel">Ditujukan Kepada</div>
+            <div class="info-box"><strong id="pClientName"></strong><br /><span id="pClientDetail"></span></div>
+          </div>
+          <div>
+            <div class="section-title">Informasi Pembayaran</div>
+            <div class="info-box" id="pPaymentInfo"></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Rincian</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Deskripsi</th>
+                <th class="right">Qty</th>
+                <th class="right">Harga</th>
+                <th class="right">Total</th>
+              </tr>
+            </thead>
+            <tbody id="pItems"></tbody>
+          </table>
+
+          <div class="totals">
+            <div class="total-row"><span>Subtotal</span><span id="pSubtotal"></span></div>
+            <div class="total-row"><span>Diskon</span><span id="pDiscount"></span></div>
+            <div class="total-row"><span>Pajak</span><span id="pTax"></span></div>
+            <div class="total-row grand"><span>Total</span><span id="pGrandTotal"></span></div>
+            <div class="total-row"><span>DP / Dibayar</span><span id="pPaid"></span></div>
+            <div class="total-row grand"><span>Sisa Bayar</span><span id="pBalance"></span></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Catatan</div>
+          <div class="notes" id="pNotes"></div>
+        </div>
+
+        <div class="signature">
+          <div class="sig-box">
+            <div>Hormat kami,</div>
+            <div class="sig-line" id="pSignatureName"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let itemId = 0;
+
+    const templates = {
+      invoice: {
+        title: 'INVOICE', number: 'INV-2026-001', due: '7 hari setelah invoice', recipient: 'Ditujukan Kepada',
+        client: 'Nama Customer', detail: 'Alamat / Kontak Customer', tax: 0,
+        items: [['Produk / Jasa', 1, 0]],
+        notes: 'Terima kasih telah menggunakan layanan INDOBOX.'
+      },
+      payroll: {
+        title: 'SLIP GAJI', number: 'PAY-2026-001', due: 'Periode Mei 2026', recipient: 'Data Karyawan',
+        client: 'Nama Karyawan', detail: 'Jabatan: Operator\nDivisi: Operasional\nID Karyawan: EMP-001', tax: 0,
+        items: [['Gaji Pokok', 1, 0], ['Tunjangan', 1, 0], ['Bonus / Insentif', 1, 0], ['Potongan', 1, 0]],
+        notes: 'Dokumen ini digunakan sebagai bukti pembayaran gaji karyawan.'
+      },
+      event: {
+        title: 'INVOICE EVENT', number: 'EVT-2026-001', due: 'H-1 sebelum acara', recipient: 'Data Customer',
+        client: 'Nama Customer', detail: 'Event: Birthday Surprise\nKota: Morowali\nTanggal Acara: 20 Juni 2026\nJam: 19.00', tax: 0,
+        items: [['Tiket Masuk', 10, 15000], ['Sewa Studio', 1, 750000], ['Birthday Package', 1, 250000]],
+        notes: 'Booking dianggap valid setelah DP diterima.'
+      },
+      purchase: {
+        title: 'INVOICE PEMBELIAN', number: 'PUR-2026-001', due: 'Sesuai kesepakatan', recipient: 'Data Pembeli',
+        client: 'Nama Pembeli', detail: 'Alamat / Kontak Pembeli', tax: 0,
+        items: [['Nama Barang', 1, 0]],
+        notes: 'Barang akan diproses setelah pembayaran dikonfirmasi.'
+      },
+      rental: {
+        title: 'INVOICE SEWA', number: 'RNT-2026-001', due: 'Sebelum penggunaan', recipient: 'Data Penyewa',
+        client: 'Nama Penyewa', detail: 'Lokasi Sewa:\nTanggal Sewa:\nJam Mulai:\nJam Selesai:', tax: 0,
+        items: [['Sewa Ruangan / Studio', 1, 0]],
+        notes: 'Penyewa wajib mengikuti ketentuan penggunaan fasilitas.'
+      },
+      custom: {
+        title: 'DOKUMEN TAGIHAN', number: 'DOC-2026-001', due: '-', recipient: 'Data Penerima',
+        client: 'Nama Penerima', detail: 'Detail Penerima', tax: 0,
+        items: [['Item Custom', 1, 0]],
+        notes: 'Catatan dapat diedit sesuai kebutuhan.'
+      }
+    };
+
+    function rupiah(value) {
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value || 0);
+    }
+
+    function today() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
+    }
+
+    function addItem(desc = '', qty = 1, price = 0) {
+      const id = itemId++;
+      const div = document.createElement('div');
+      div.className = 'item-row';
+      div.dataset.id = id;
+      div.innerHTML = `
+        <label>Deskripsi</label>
+        <input class="desc" value="${desc}" oninput="render()" />
+        <div class="grid-3">
+          <div><label>Qty</label><input class="qty" type="number" value="${qty}" oninput="render()" /></div>
+          <div><label>Harga</label><input class="price" type="number" value="${price}" oninput="render()" /></div>
+          <div><label>Aksi</label><button class="btn-danger" onclick="removeItem(${id})">Hapus</button></div>
+        </div>`;
+      document.getElementById('items').appendChild(div);
+      render();
+    }
+
+    function removeItem(id) {
+      const row = document.querySelector(`[data-id="${id}"]`);
+      if (row) row.remove();
+      render();
+    }
+
+    function getItems() {
+      return [...document.querySelectorAll('.item-row')].map(row => ({
+        desc: row.querySelector('.desc').value,
+        qty: Number(row.querySelector('.qty').value || 0),
+        price: Number(row.querySelector('.price').value || 0)
+      }));
+    }
+
+    function render() {
+      const items = getItems();
+      const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0);
+      const discount = Number(document.getElementById('discount').value || 0);
+      const taxRate = Number(document.getElementById('taxRate').value || 0);
+      const taxable = Math.max(subtotal - discount, 0);
+      const tax = taxable * taxRate / 100;
+      const grandTotal = taxable + tax;
+      const paid = Number(document.getElementById('paid').value || 0);
+      const balance = grandTotal - paid;
+
+      document.getElementById('pCompanyName').textContent = document.getElementById('companyName').value;
+      document.getElementById('pCompanyDetail').textContent = document.getElementById('companyDetail').value;
+      document.getElementById('pDocTitle').textContent = document.getElementById('docTitle').value;
+      document.getElementById('pDocNumber').textContent = document.getElementById('docNumber').value;
+      document.getElementById('pDocDate').textContent = document.getElementById('docDate').value;
+      document.getElementById('pDueDate').textContent = document.getElementById('dueDate').value;
+      document.getElementById('pClientName').textContent = document.getElementById('clientName').value;
+      document.getElementById('pClientDetail').textContent = document.getElementById('clientDetail').value;
+      document.getElementById('pPaymentInfo').textContent = document.getElementById('paymentInfo').value;
+      document.getElementById('pNotes').textContent = document.getElementById('notes').value;
+      document.getElementById('pSignatureName').textContent = document.getElementById('signatureName').value;
+
+      const tbody = document.getElementById('pItems');
+      tbody.innerHTML = '';
+      items.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td data-label="Deskripsi">${item.desc}</td><td data-label="Qty" class="right">${item.qty}</td><td data-label="Harga" class="right">${rupiah(item.price)}</td><td data-label="Total" class="right">${rupiah(item.qty * item.price)}</td>`;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('pSubtotal').textContent = rupiah(subtotal);
+      document.getElementById('pDiscount').textContent = rupiah(discount);
+      document.getElementById('pTax').textContent = rupiah(tax);
+      document.getElementById('pGrandTotal').textContent = rupiah(grandTotal);
+      document.getElementById('pPaid').textContent = rupiah(paid);
+      document.getElementById('pBalance').textContent = rupiah(balance);
+    }
+
+    function applyTemplate() {
+      const t = templates[document.getElementById('docType').value];
+      document.getElementById('docTitle').value = t.title;
+      document.getElementById('docNumber').value = t.number;
+      document.getElementById('dueDate').value = t.due;
+      document.getElementById('clientName').value = t.client;
+      document.getElementById('clientDetail').value = t.detail;
+      document.getElementById('taxRate').value = t.tax;
+      document.getElementById('notes').value = t.notes;
+      document.getElementById('recipientLabel').textContent = t.recipient;
+      document.getElementById('items').innerHTML = '';
+      t.items.forEach(i => addItem(i[0], i[1], i[2]));
+      render();
+    }
+
+    function resetDefault() {
+      document.getElementById('docType').value = 'invoice';
+      document.getElementById('discount').value = 0;
+      document.getElementById('paid').value = 0;
+      applyTemplate();
+    }
+
+    document.getElementById('docDate').value = today();
+    applyTemplate();
+  </script>
+</body>
+</html>
